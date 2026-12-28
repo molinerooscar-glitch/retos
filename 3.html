@@ -10,6 +10,8 @@ const RETOS=[{"id": "r1", "title": "Encontrar a la tercera jugadora", "puesto": 
 // Mismos tiempos que scripts/retos3d/escena.mjs: situación, y después cada opción con su explicación.
 const PREGUNTA=15.2,INICIO=15.42,OPCION=4.6,$=id=>document.getElementById(id),v=$('v'),panel=$('panel'),el=(t,x='',c='')=>{const n=document.createElement(t);n.textContent=x;if(c)n.className=c;return n};
 const r=RETOS[3-1];
+// Con código, la respuesta llega sola al entrenador. Sin él (enlace del grupo), sale por WhatsApp.
+const RECIBE='https://eulvxjgmujjadbjhhpoi.supabase.co/functions/v1/respuestas-retos',codigo=(new URLSearchParams(location.hash.slice(1)).get('c')||'').match(/^[0-9a-f]{32}$/)?.[0]||'';
 let fin=0,luego=null,primera='',ultima='';const vistas=new Set();
 const pinta=(bajo,...n)=>{panel.className=bajo?'bajo':'';panel.hidden=false;panel.replaceChildren(...n)};
 const boton=(t,fn,c='')=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b};
@@ -23,11 +25,21 @@ function respuesta(o){
  const otras=r.opts.filter(x=>x!==o),quedan=r.opts.some(x=>!vistas.has(x[0]));
  pinta(true,el('p',o[0]===primera?'Has elegido la '+o[0]+'. No hay una sola respuesta buena: depende de lo que veas.':'Esto pasa con la '+o[0]+'.'),el('h2',quedan?'Mira qué pasa con las otras':'Volver a ver'),...otras.map(x=>letra(x,()=>ver(x),vistas.has(x[0])?'Vista':'')),...(quedan?[]:[boton('Ya las he visto',cierre,'p')]))
 }
+function enviado(a,titulo,texto){a.className='b';a.textContent='Avisarle por WhatsApp';pinta(true,el('h1',titulo),el('p',texto),a)}
+async function envia(b,nota,a,why){
+ b.disabled=true;b.textContent='Enviando…';nota.textContent='';let x='';
+ try{x=(await(await fetch(RECIBE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:codigo,first:primera,final:ultima,why}),signal:AbortSignal.timeout?.(20000)})).json()).result}catch{}
+ if(x==='ok')return enviado(a,'¡Enviado!','Tu entrenador ya tiene tu respuesta.');
+ if(x==='already')return enviado(a,'Ya habías contestado','Tu entrenador tiene tu primera respuesta. Si quieres cambiarla, díselo.');
+ if(x==='closed')return enviado(a,'Este enlace ya no sirve','Envíale la respuesta por WhatsApp.');
+ b.disabled=false;b.textContent='Probar otra vez';nota.textContent='No se ha podido enviar. Prueba otra vez o envíala por WhatsApp.';a.hidden=false;
+}
 function cierre(){
- const caja=el('div'),t=el('textarea'),l=el('label','¿Por qué?'),a=el('a','Enviar a mi entrenador','b p');t.id='por';l.htmlFor='por';t.maxLength=500;a.target='_blank';a.rel='noopener noreferrer';
+ const caja=el('div'),t=el('textarea'),l=el('label','¿Por qué?'),a=el('a',codigo?'Enviar por WhatsApp':'Enviar a mi entrenador',codigo?'b':'b p');t.id='por';l.htmlFor='por';t.maxLength=500;a.target='_blank';a.rel='noopener noreferrer';
  const pon=()=>{caja.replaceChildren(...r.opts.map(o=>{const b=letra(o,()=>{ultima=o[0];pon()},o[0]===primera?'La primera':'');b.setAttribute('aria-pressed',o[0]===ultima);return b}));
   a.href='https://wa.me/?text='+encodeURIComponent(['Reto: «'+r.title+'».',ultima===primera?'Elegí la '+primera+' y me quedo con ella.':'Primero elegí la '+primera+'. Después de ver las tres, la '+ultima+'.',t.value.trim()?'Por qué: '+t.value.trim():''].filter(Boolean).join('\n'))};
- t.oninput=pon;pon();pinta(true,el('h1','¿Te quedas con la tuya o la cambias?'),caja,l,t,a,el('p','Se abre WhatsApp: elige el chat de tu entrenador.'),boton('Empezar otra vez',()=>{vistas.clear();empieza()},'plain'))
+ const nota=el('p',codigo?'La guarda FURGOL para tu entrenador.':'Se abre WhatsApp: elige el chat de tu entrenador.'),b=codigo?[boton('Enviar a mi entrenador',()=>envia(b[0],nota,a,t.value.trim()),'p')]:[];nota.setAttribute('role','status');a.hidden=!!codigo;
+ t.oninput=pon;pon();pinta(true,el('h1','¿Te quedas con la tuya o la cambias?'),caja,l,t,...b,a,nota,boton('Empezar otra vez',()=>{vistas.clear();empieza()},'plain'))
 }
 if(!r){v.hidden=true;pinta(true,el('h1','Retos tácticos'),el('p','¿Cuál te ha pedido tu entrenador?'),...RETOS.map((x,i)=>{const a=el('a','','b'),n=el('i',String(i+1),'B');a.href='./'+(i+1);a.append(n,el('span',x.title));return a}))}
 else{

@@ -12,6 +12,8 @@ const PREGUNTA=15.2,INICIO=15.42,OPCION=4.6,$=id=>document.getElementById(id),v=
 const r=RETOS[6-1];
 // Con código, la respuesta llega sola al entrenador. Sin él (enlace del grupo), sale por WhatsApp.
 const RECIBE='https://eulvxjgmujjadbjhhpoi.supabase.co/functions/v1/respuestas-retos',codigo=(new URLSearchParams(location.hash.slice(1)).get('c')||'').match(/^[0-9a-f]{32}$/)?.[0]||'';
+// Con la página ya abierta, otro enlace solo cambia lo de detrás de #: hay que empezar de nuevo.
+addEventListener('hashchange',()=>location.reload());
 let fin=0,luego=null,primera='',ultima='';const vistas=new Set();
 const pinta=(bajo,...n)=>{panel.className=bajo?'bajo':'';panel.hidden=false;panel.replaceChildren(...n)};
 const boton=(t,fn,c='')=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b};

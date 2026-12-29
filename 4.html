@@ -58,7 +58,7 @@ function cierre(){
  const nota=el('p',solo?(grupo?'Ahora te pedirá tu dorsal. ':'')+'La guarda FURGOL para tu entrenador.':'Se abre WhatsApp: elige el chat de tu entrenador.'),b=solo?[boton('Enviar a mi entrenador',()=>envia(b[0],nota,a,t.value.trim()),'p')]:[];nota.setAttribute('role','status');a.hidden=solo;
  t.oninput=pon;pon();pinta(true,el('h1','¿Te quedas con la tuya o la cambias?'),caja,l,t,...b,a,nota,boton('Empezar otra vez',()=>{vistas.clear();empieza()},'plain'))
 }
-if(!r){v.hidden=true;pinta(true,el('h1','Retos tácticos'),el('p','¿Cuál te ha pedido tu entrenador?'),...RETOS.map((x,i)=>{const a=el('a','','b'),n=el('i',String(i+1),'B');a.href='./'+(i+1);a.append(n,el('span',x.title));return a}))}
+if(!r){v.poster='./presentacion.jpg';v.src='./presentacion.mp4';v.controls=true;v.setAttribute('aria-label','Vídeo de presentación de los retos tácticos, sin sonido');pinta(true,el('h1','Retos tácticos'),el('p','¿Cuál te ha pedido tu entrenador?'),...RETOS.map((x,i)=>{const a=el('a','','b'),n=el('i',String(i+1),'B');a.href='./'+(i+1);a.append(n,el('span',x.title));return a}))}
 else{
  // Se descarga entero antes de empezar: en iPhone, saltar de una parte a otra falla si la web no sirve el vídeo por trozos.
  const base='./'+r.id,b=boton('Cargando la jugada…',empieza,'p');b.disabled=true;v.poster=base+'.jpg';v.setAttribute('aria-label','Vídeo del reto. '+r.puesto+'. '+r.historia+' '+r.ojos);

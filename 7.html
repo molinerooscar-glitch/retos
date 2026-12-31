@@ -27,9 +27,10 @@ function respuesta(o){
  const otras=r.opts.filter(x=>x!==o),quedan=r.opts.some(x=>!vistas.has(x[0]));
  pinta(true,el('p',o[0]===primera?'Has elegido la '+o[0]+'. No hay una sola respuesta buena: depende de lo que veas.':'Esto pasa con la '+o[0]+'.'),el('h2',quedan?'Mira qué pasa con las otras':'Volver a ver'),...otras.map(x=>letra(x,()=>ver(x),vistas.has(x[0])?'Vista':'')),...(quedan?[]:[boton('Ya las he visto',cierre,'p')]))
 }
-function enviado(a,titulo,texto){a.className='b';a.textContent='Avisarle por WhatsApp';pinta(true,el('h1',titulo),el('p',texto),a)}
+function enviado(a,titulo,texto){a.className='b';a.hidden=false;a.textContent='Avisarle por WhatsApp';pinta(true,el('h1',titulo),el('p',texto),a)}
 async function pide(cuerpo){try{return await(await fetch(RECIBE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo),signal:AbortSignal.timeout?.(20000)})).json()}catch{return {}}}
-// Enlace del grupo: marca su dorsal. Solo salen los que faltan por contestar.
+// Enlace del grupo: marca su dorsal. Solo salen los que faltan por contestar. «Otro» (999) es para quien no lo sabe: se guarda y se cuenta, sin asignarla a nadie.
+const OTRO=999;
 async function dorsal(a,why,aviso=''){
  const nota=el('p','Buscando los dorsales…');nota.setAttribute('role','status');a.className='b';a.textContent='Enviar por WhatsApp';a.hidden=false;pinta(true,el('h1','¿Cuál es tu dorsal?'),nota);
  const x=await pide({group:grupo});
@@ -37,11 +38,12 @@ async function dorsal(a,why,aviso=''){
  if(!x.numbers){nota.textContent='No hay conexión con FURGOL.';panel.append(boton('Probar otra vez',()=>dorsal(a,why),'p'),a);return}
  let mio=null;const caja=el('div'),b=boton('Enviar a mi entrenador',async()=>{
   b.disabled=true;b.textContent='Enviando…';const z=(await pide({group:grupo,number:mio,first:primera,final:ultima,why})).result;
-  if(z==='ok')return enviado(a,'¡Enviado!','Tu entrenador ya tiene tu respuesta.');
+  if(z==='ok')return enviado(a,'¡Enviado!',mio===OTRO?'Tu entrenador la verá como «Otro», sin saber de quién es.':'Tu entrenador ya tiene tu respuesta.');
+  if(z==='closed')return enviado(a,'Este enlace ya no sirve','Envíale la respuesta por WhatsApp.');
   if(z==='already')return dorsal(a,why,'El dorsal '+mio+' ya ha contestado. Si es el tuyo, díselo a tu entrenador.');
-  nota.textContent='No se ha podido enviar. Prueba otra vez o envíala por WhatsApp.';pon()},'p');caja.id='dorsales';
- const pon=()=>{caja.replaceChildren(...x.numbers.map(n=>{const k=boton(String(n),()=>{mio=n;pon()});k.setAttribute('aria-pressed',n===mio);return k}));b.disabled=mio===null;b.textContent=mio===null?'Elige tu dorsal':'Soy la '+mio+'. Enviar'};
- pon();nota.textContent=aviso;pinta(true,el('h1','¿Cuál es tu dorsal?'),nota,caja,b,el('p','¿No sale el tuyo? Envíala por WhatsApp.'),a)
+  nota.textContent='No se ha podido enviar. Prueba otra vez o envíala por WhatsApp.';a.hidden=false;pon()},'p'),otro=x.numbers.includes(OTRO);caja.id='dorsales';a.hidden=otro;
+ const pon=()=>{caja.replaceChildren(...x.numbers.map(n=>{const k=boton(n===OTRO?'Otro':String(n),()=>{mio=n;pon()});if(n===OTRO)k.style.gridColumn='1/-1';k.setAttribute('aria-pressed',n===mio);return k}));b.disabled=mio===null;b.textContent=mio===null?'Elige tu dorsal':mio===OTRO?'Enviar como «Otro»':'Soy la '+mio+'. Enviar'};
+ pon();nota.textContent=aviso;pinta(true,el('h1','¿Cuál es tu dorsal?'),nota,caja,b,el('p',otro?'¿No sabes tu dorsal o no sale? Pulsa «Otro».':'¿No sale el tuyo? Envíala por WhatsApp.'),a)
 }
 async function envia(b,nota,a,why){
  if(grupo)return dorsal(a,why);
